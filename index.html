@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e14">
+<title>Bank Branch System</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:#05070c;
+    color:#d6dee9;
+    font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono","Liberation Mono",monospace;
+    font-size:13.5px;
+    line-height:1.42;
+    display:flex;
+    -webkit-text-size-adjust:100%;
+    text-size-adjust:100%;
+    touch-action:manipulation;
+  }
+  .win{display:flex;flex-direction:column;flex:1;min-width:0;background:#0b0e14}
+  .bar{display:flex;align-items:center;gap:7px;padding:9px 12px;background:#151a23;border-bottom:1px solid #1e2632;flex:none;user-select:none;-webkit-user-select:none}
+  .dot{width:10px;height:10px;border-radius:50%;background:#2a3341}
+  .dot.r{background:#e05561}
+  .dot.y{background:#e5c07b}
+  .dot.g{background:#98c379}
+  .ttl{margin-left:8px;color:#7d8b9f;font-size:12px}
+  #body{flex:1;overflow:auto;padding:12px 14px 45vh 14px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  #screen{margin:0;font:inherit;color:#cfd8e3;white-space:pre;tab-size:8}
+  .cursor{display:inline-block;width:.62em;height:1.02em;background:#9dbfa9;vertical-align:-.17em;animation:blink 1.05s step-end infinite}
+  @keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+  #kbd{position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;border:0;padding:0;margin:0;font-size:16px;background:transparent;color:transparent;outline:none}
+  #hint{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#1b2330;color:#93a3b8;border:1px solid #2a3444;border-radius:999px;padding:7px 15px;font-size:12px;pointer-events:none;opacity:0;transition:opacity .2s}
+  #hint.on{opacity:1}
+  @media (max-width:420px){
+    body{font-size:12px}
+    #body{padding:10px 10px 45vh 10px}
+  }
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="bar">
+    <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+    <span class="ttl">bank-branch-system</span>
+  </div>
+  <div id="body"><pre id="screen"></pre></div>
+</div>
+<input id="kbd" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="type here">
+<div id="hint">tap to type</div>
+<script src="bank.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var screenEl = document.getElementById('screen');
+  var bodyEl = document.getElementById('body');
+  var kbd = document.getElementById('kbd');
+  var hint = document.getElementById('hint');
+
+  var done = '';      // lines already finished
+  var line = '';      // the line being written right now
+  var typed = '';     // what the user has typed on it
+  var waiter = null;
+
+  function render() {
+    screenEl.textContent = done + line + typed;
+    var c = document.createElement('span');
+    c.className = 'cursor';
+    screenEl.appendChild(c);
+    bodyEl.scrollTop = bodyEl.scrollHeight;
+  }
+
+  function write(s) {
+    line += s;
+    render();
+  }
+
+  function writeln(s) {
+    done += line + (s === undefined ? '' : s) + '\n';
+    line = '';
+    render();
+  }
+
+  function readLine() {
+    return new Promise(function (res) {
+      waiter = res;
+    });
+  }
+
+  function submit() {
+    var v = kbd.value;
+    done += line + v + '\n';
+    line = '';
+    typed = '';
+    kbd.value = '';
+    render();
+    var r = waiter;
+    waiter = null;
+    if (r) {
+      r(v.trim());
+    }
+  }
+
+  kbd.addEventListener('input', function () {
+    typed = kbd.value;
+    render();
+  });
+
+  kbd.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.keyCode === 13) {
+      if (e.isComposing) {
+        return;
+      }
+      e.preventDefault();
+      submit();
+    }
+  });
+
+  function focusKbd() {
+    try {
+      kbd.focus({ preventScroll: true });
+    } catch (err) {
+      kbd.focus();
+    }
+  }
+
+  kbd.addEventListener('focus', function () {
+    hint.classList.remove('on');
+  });
+
+  kbd.addEventListener('blur', function () {
+    setTimeout(function () {
+      if (document.activeElement !== kbd) {
+        hint.classList.add('on');
+      }
+    }, 150);
+  });
+
+  document.addEventListener('click', focusKbd);
+  document.addEventListener('touchstart', function () {
+    if (document.activeElement !== kbd) {
+      hint.classList.add('on');
+    }
+  }, { passive: true });
+
+  setTimeout(function () {
+    if (document.activeElement !== kbd) {
+      hint.classList.add('on');
+    }
+  }, 1200);
+
+  var program = createProgram({ write: write, writeln: writeln, readLine: readLine });
+  program.run();
+})();
+</script>
+</body>
+</html>
