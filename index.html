@@ -37,6 +37,9 @@
     body{font-size:12px}
     #body{padding:10px 10px 45vh 10px}
   }
+  @media (min-width:700px){
+    #body{padding-bottom:16px}
+  }
 </style>
 </head>
 <body>
@@ -105,6 +108,7 @@
 
   kbd.addEventListener('input', function () {
     typed = kbd.value;
+    hint.classList.remove('on');
     render();
   });
 
